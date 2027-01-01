@@ -5,7 +5,6 @@ import org.mtr.core.WebserverSetup
 
 plugins {
 	id("net.neoforged.moddev")
-	id("dev.kikugie.fletching-table.neoforge") version "+"
 	id("io.freefair.lombok") version "+"
 	id("com.gradleup.shadow") version "+"
 }

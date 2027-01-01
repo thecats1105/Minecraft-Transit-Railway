@@ -5,7 +5,6 @@ import org.mtr.core.WebserverSetup
 
 plugins {
 	id("net.fabricmc.fabric-loom-remap")
-	id("dev.kikugie.fletching-table.fabric") version "+"
 	id("io.freefair.lombok") version "+"
 	id("com.gradleup.shadow") version "+"
 }
@@ -67,7 +66,7 @@ dependencies {
 
 	modImplementation("net.fabricmc:fabric-loader:${property("dependency.fabric_loader")}")
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${property("dependency.fabric_api")}")
-	modImplementation(fletchingTable.modrinth("modmenu", sc.current.version))
+	modImplementation("maven.modrinth:modmenu:${property("dependency.modmenu")}")
 	modImplementationAndInclude("gg.essential:universalcraft-${property("dependency.universal_craft_minecraft")}-fabric:${property("dependency.universal_craft")}")
 
 	implementationAndShadow("org.mtr:transport-simulation-core:+")
