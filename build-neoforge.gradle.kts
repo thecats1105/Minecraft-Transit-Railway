@@ -135,7 +135,7 @@ tasks {
 		outputs.upToDateWhen { false }
 		from(shadowJar.map { it.archiveFile })
 		into(rootProject.layout.buildDirectory.file("release"))
-		rename("${project.property("mod.id")}-([^-]+)-([^-]+)-([a-z]+)-all\\.jar", "${project.property("mod.id").toString().uppercase()}-$3-$1-$2.jar")
+		rename("${project.property("mod.id")}-(.+)-(neoforge)-all\\.jar", "${project.property("mod.id").toString().uppercase()}-$2-$1.jar")
 		dependsOn("build")
 	}
 

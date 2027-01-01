@@ -140,7 +140,7 @@ tasks {
 		outputs.upToDateWhen { false }
 		from(remapJar.map { it.archiveFile }, remapSourcesJar.map { it.archiveFile })
 		into(rootProject.layout.buildDirectory.file("release"))
-		rename("${project.property("mod.id")}-([^-]+)-([^-]+)-([a-z]+)(-sources|)\\.jar", "${project.property("mod.id").toString().uppercase()}-$3-$1-$2$4.jar")
+		rename("${project.property("mod.id")}-(.+)-(fabric)(-sources|)\\.jar", "${project.property("mod.id").toString().uppercase()}-$2-$1$3.jar")
 		dependsOn("build")
 	}
 
