@@ -1,12 +1,16 @@
 name: Build
 on: [ push, workflow_dispatch ]
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   build:
     name: Build Minecraft
     runs-on: ubuntu-latest
     env:
-      BUILD_ARTIFACTS: ${{ secrets.BUILD_ARTIFACTS }}
+      BUILD_ARTIFACTS: ${{ secrets.BUILD_ARTIFACTS || vars.BUILD_ARTIFACTS }}
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout repository

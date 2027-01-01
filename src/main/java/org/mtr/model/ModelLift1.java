@@ -10,6 +10,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.mtr.data.IGui;
@@ -230,14 +231,20 @@ public final class ModelLift1 implements IGui {
 		final float doorLeftZ = getDoorAnimationZ(doorLeftValue);
 		final float doorRightZ = getDoorAnimationZ(doorRightValue);
 
+		final RenderType lightLayer = MoreRenderLayers.getLight(texture, false);
+		final RenderType interiorLayer = MoreRenderLayers.getInterior(texture);
+		final RenderType exteriorLayer = MoreRenderLayers.getExterior(texture);
+
 		poseStack.pushPose();
 		poseStack.translate(0, -1.5, 0);
 
-		renderStage(poseStack, bufferSource.getBuffer(MoreRenderLayers.getLight(texture, false)), RenderStage.LIGHT, DEFAULT_LIGHT, doorLeftZ, doorRightZ);
-		renderStage(poseStack, bufferSource.getBuffer(MoreRenderLayers.getInterior(texture)), RenderStage.INTERIOR, MAX_LIGHT_INTERIOR, doorLeftZ, doorRightZ);
-		renderStage(poseStack, bufferSource.getBuffer(MoreRenderLayers.getExterior(texture)), RenderStage.EXTERIOR, light, doorLeftZ, doorRightZ);
+		renderStage(poseStack, bufferSource.getBuffer(lightLayer), RenderStage.LIGHT, DEFAULT_LIGHT, doorLeftZ, doorRightZ);
+		renderStage(poseStack, bufferSource.getBuffer(interiorLayer), RenderStage.INTERIOR, MAX_LIGHT_INTERIOR, doorLeftZ, doorRightZ);
+		renderStage(poseStack, bufferSource.getBuffer(exteriorLayer), RenderStage.EXTERIOR, light, doorLeftZ, doorRightZ);
 
-		bufferSource.endBatch();
+		bufferSource.endBatch(lightLayer);
+		bufferSource.endBatch(interiorLayer);
+		bufferSource.endBatch(exteriorLayer);
 		poseStack.popPose();
 	}
 

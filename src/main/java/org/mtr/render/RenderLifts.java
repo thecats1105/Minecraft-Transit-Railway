@@ -118,6 +118,28 @@ public class RenderLifts implements IGui {
 				return () -> liftWrapper.shouldRender = shouldRender;
 			});
 
+			final boolean doorOpenForDing = lift.hasCoolDown() && lift.getDoorValue() > 0;
+			if (doorOpenForDing && !liftWrapper.prevDoorOpen) {
+				final @Nullable LiftFloor currentFloor = lift.getCurrentFloor();
+				if (currentFloor != null) {
+					final BlockPos currentFloorPos = MTR.positionToBlockPos(currentFloor.getPosition());
+					final BlockEntity floorEntity = clientWorld.getBlockEntity(currentFloorPos);
+					if (floorEntity instanceof BlockLiftTrackFloor.LiftTrackFloorBlockEntity liftTrackFloorBlockEntity && liftTrackFloorBlockEntity.getShouldDing()) {
+						clientWorld.playLocalSound(
+							absolutePositionAndRotation.position.x(),
+							absolutePositionAndRotation.position.y() + 1,
+							absolutePositionAndRotation.position.z(),
+							SoundEvents.NOTE_BLOCK_BELL.value(),
+							SoundSource.BLOCKS,
+							1F,
+							1F,
+							false
+						);
+					}
+				}
+			}
+			liftWrapper.prevDoorOpen = doorOpenForDing;
+
 			if (liftWrapper.shouldRender) {
 				// Riding offset
 				final IntObjectImmutablePair<ObjectObjectImmutablePair<@Nullable Vec3, @Nullable Double>> ridingVehicleCarNumberAndOffset = VehicleRidingMovement.getRidingVehicleCarNumberAndOffset(lift.getId());
@@ -158,25 +180,6 @@ public class RenderLifts implements IGui {
 					doorway1Open = false;
 					doorway2Open = false;
 				}
-
-				final boolean doorOpen = (doorway1Open || doorway2Open) && lift.getDoorValue() > 0;
-				if (doorOpen && !liftWrapper.prevDoorOpen) {
-					final BlockPos currentFloorPos = MTR.positionToBlockPos(lift.getCurrentFloor().getPosition());
-					final BlockEntity floorEntity = clientWorld.getBlockEntity(currentFloorPos);
-					if (floorEntity instanceof BlockLiftTrackFloor.LiftTrackFloorBlockEntity liftTrackFloorBlockEntity && liftTrackFloorBlockEntity.getShouldDing()) {
-						clientWorld.playLocalSound(
-							absolutePositionAndRotation.position.x(),
-							absolutePositionAndRotation.position.y() + 1,
-							absolutePositionAndRotation.position.z(),
-							SoundEvents.NOTE_BLOCK_BELL.value(),
-							SoundSource.BLOCKS,
-							1F,
-							1F,
-							false
-						);
-					}
-				}
-				liftWrapper.prevDoorOpen = doorOpen;
 
 				if (canRide) {
 					// Player position relative to the car

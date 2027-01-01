@@ -57,14 +57,10 @@ public class ItemLiftRefresher extends Item {
 			final ObjectArrayList<LiftFloor> liftFloors2 = new ObjectArrayList<>();
 			findPath(world, blockPos, null, liftFloors2, new ObjectArrayList<>(), blacklistedBlockPos, false, false);
 
-			if (liftFloors1.isEmpty() && liftFloors2.isEmpty()) {
-				return InteractionResult.FAIL;
-			}
-
 			final ObjectArrayList<LiftFloor> liftFloors = new ObjectArrayList<>();
 			liftFloors.addAll(reverseList(liftFloors1));
 			liftFloors.addAll(liftFloors2);
-			if (liftFloors.size() == 1) {
+			if (liftFloors.size() < 2) {
 				playerEntity.displayClientMessage(TranslationProvider.GUI_MTR_LIFT_MIN_FLOORS_REQUIRED.getText(), true);
 				return InteractionResult.FAIL;
 			}

@@ -1,5 +1,7 @@
 package org.mtr.screen;
 
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import gg.essential.elementa.components.ScrollComponent;
 import gg.essential.elementa.components.UIContainer;
@@ -25,6 +27,7 @@ import org.mtr.packet.PacketUpdateData;
 import org.mtr.registry.RegistryClient;
 import org.mtr.render.RenderLifts;
 import org.mtr.resource.LiftResource;
+import org.mtr.tool.Drawing;
 import org.mtr.tool.GuiHelper;
 import org.mtr.tool.ReleasedDynamicTextureRegistry;
 import org.mtr.widget.*;
@@ -169,9 +172,17 @@ public final class LiftCustomizationScreen extends WindowBase {
 
 		matrixStack.pushPose();
 		matrixStack.scale(scale, scale, scale);
+		Drawing.rotateYRadians(matrixStack, (float) (Math.PI / 2 - lift.getAngle().angleRadians));
+		Drawing.rotateXDegrees(matrixStack, 180);
 		matrixStack.translate(0, height / 2.0, 0);
-		previewModel.renderImmediate(matrixStack, Minecraft.getInstance().renderBuffers().bufferSource(), RenderLifts.getLiftResource(lift.getStyle()).getTexture(), IGui.DEFAULT_LIGHT, 0, 0);
-		matrixStack.popPose();
+		RenderSystem.setShaderColor(1, 1, 1, 1);
+		Lighting.setupFor3DItems();
+		try {
+			previewModel.renderImmediate(matrixStack, Minecraft.getInstance().renderBuffers().bufferSource(), RenderLifts.getLiftResource(lift.getStyle()).getTexture(), IGui.DEFAULT_LIGHT, 0, 0);
+		} finally {
+			Lighting.setupForFlatItems();
+			matrixStack.popPose();
+		}
 	}
 
 	private LiftStyleSelectorScreen createLiftStyleSelectorScreen() {
