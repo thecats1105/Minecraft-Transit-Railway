@@ -55,7 +55,7 @@ dependencies {
 	implementationAndShadow("com.logisticscraft:occlusionculling:+")
 	implementationAndShadow("gg.essential:elementa:${property("dependency.elementa")}")
 	implementationAndShadow("gg.essential:universalcraft-${property("dependency.universal_craft_minecraft")}-neoforge:${property("dependency.universal_craft")}")
-	implementationAndShadow("org.jetbrains.kotlin:kotlin-stdlib:+")
+	implementationAndShadow("org.jetbrains.kotlin:kotlin-stdlib:2.2.21")
 	implementation("org.jspecify:jspecify:+")
 
 	testImplementation("org.junit.jupiter:junit-jupiter-api:5.+")
@@ -110,6 +110,7 @@ tasks {
 	shadowJar {
 		configurations = listOf(project.configurations["shadowBundle"])
 		minimize()
+		exclude("META-INF/*.kotlin_module")
 		relocate("com.logisticscraft", "org.mtr.libraries.com.logisticscraft")
 		relocate("de.javagl", "org.mtr.libraries.de.javagl")
 		relocate("gg.essential", "org.mtr.libraries.gg.essential")

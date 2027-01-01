@@ -72,7 +72,7 @@ dependencies {
 	implementationAndShadow("org.mtr:transport-simulation-core:+")
 	implementationAndShadow("com.logisticscraft:occlusionculling:+")
 	implementationAndInclude("gg.essential:elementa:${property("dependency.elementa")}")
-	implementationAndInclude("org.jetbrains.kotlin:kotlin-stdlib:+")
+	implementationAndInclude("org.jetbrains.kotlin:kotlin-stdlib:2.2.21")
 	implementation("org.jspecify:jspecify:+")
 
 	testImplementation("org.junit.jupiter:junit-jupiter-api:5.+")
