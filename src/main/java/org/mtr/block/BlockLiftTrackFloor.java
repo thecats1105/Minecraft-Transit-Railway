@@ -106,7 +106,7 @@ public class BlockLiftTrackFloor extends BlockLiftTrackBase implements EntityBlo
 			this.floorNumber = floorNumber;
 			this.floorDescription = floorDescription;
 			this.shouldDing = shouldDing;
-			setChanged();
+			syncToClient();
 		}
 
 		public boolean getShouldDing() {

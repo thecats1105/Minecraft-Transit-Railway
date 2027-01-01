@@ -64,6 +64,10 @@ public class ItemLiftRefresher extends Item {
 			final ObjectArrayList<LiftFloor> liftFloors = new ObjectArrayList<>();
 			liftFloors.addAll(reverseList(liftFloors1));
 			liftFloors.addAll(liftFloors2);
+			if (liftFloors.size() == 1) {
+				playerEntity.displayClientMessage(TranslationProvider.GUI_MTR_LIFT_MIN_FLOORS_REQUIRED.getText(), true);
+				return InteractionResult.FAIL;
+			}
 			final boolean needsReverse = Utilities.getElement(liftFloors, -1).getPosition().getY() < Utilities.getElement(liftFloors, 0).getPosition().getY();
 			sendUpdate((ServerLevel) world, needsReverse ? reverseList(liftFloors) : liftFloors);
 			RegistryServer.sendPacketToClient((ServerPlayer) playerEntity, new PacketOpenLiftCustomizationScreen(MTR.positionToBlockPos(liftFloors.getFirst().getPosition())));

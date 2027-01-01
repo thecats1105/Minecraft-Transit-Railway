@@ -6,19 +6,24 @@ import gg.essential.elementa.components.UIContainer;
 import gg.essential.elementa.components.UIWrappedText;
 import gg.essential.elementa.constraints.*;
 import gg.essential.universal.UMinecraft;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 import org.mtr.client.CustomResourceLoader;
 import org.mtr.client.MinecraftClientData;
 import org.mtr.core.data.Lift;
 import org.mtr.core.operation.UpdateDataRequest;
 import org.mtr.core.tool.Angle;
 import org.mtr.core.tool.Utilities;
+import org.mtr.data.IGui;
 import org.mtr.generated.lang.TranslationProvider;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectImmutableList;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectObjectImmutablePair;
+import org.mtr.model.ModelLift1;
 import org.mtr.packet.PacketUpdateData;
 import org.mtr.registry.RegistryClient;
+import org.mtr.render.RenderLifts;
 import org.mtr.resource.LiftResource;
 import org.mtr.tool.GuiHelper;
 import org.mtr.tool.ReleasedDynamicTextureRegistry;
@@ -33,10 +38,12 @@ public final class LiftCustomizationScreen extends WindowBase {
 
 	private Direction liftDirection;
 	private final Lift lift;
+	@Nullable
+	private ModelLift1 previewModel;
 
-	private final NumberInputComponent dimensionXInputComponent;
-	private final NumberInputComponent dimensionYInputComponent;
-	private final NumberInputComponent dimensionZInputComponent;
+	private final NumberInputComponent heightInputComponent;
+	private final NumberInputComponent widthInputComponent;
+	private final NumberInputComponent depthInputComponent;
 	private final NumberInputComponent offsetXInputComponent;
 	private final NumberInputComponent offsetYInputComponent;
 	private final NumberInputComponent offsetZInputComponent;
@@ -77,15 +84,15 @@ public final class LiftCustomizationScreen extends WindowBase {
 			.setHeight(new RelativeConstraint());
 
 		GuiHelper.createLabel(scrollComponent, TranslationProvider.GUI_MTR_DIMENSIONS.getString());
-		dimensionXInputComponent = createNumberInput(scrollComponent, "X", lift.getHeight(), MIN_DIMENSION, MAX_DIMENSION);
-		dimensionYInputComponent = createNumberInput(scrollComponent, "Y", lift.getWidth(), MIN_DIMENSION, MAX_DIMENSION);
-		dimensionZInputComponent = createNumberInput(scrollComponent, "Z", lift.getDepth(), MIN_DIMENSION, MAX_DIMENSION);
+		heightInputComponent = createNumberInput(scrollComponent, TranslationProvider.TOOLTIP_MTR_RAIL_ACTION_HEIGHT.getString(""), lift.getHeight(), MIN_DIMENSION, MAX_DIMENSION, 0.5, true);
+		widthInputComponent = createNumberInput(scrollComponent, TranslationProvider.TOOLTIP_MTR_RAIL_ACTION_WIDTH.getString(""), lift.getWidth(), MIN_DIMENSION, MAX_DIMENSION, 1, false);
+		depthInputComponent = createNumberInput(scrollComponent, TranslationProvider.TOOLTIP_MTR_RAIL_ACTION_DEPTH.getString(""), lift.getDepth(), MIN_DIMENSION, MAX_DIMENSION, 1, false);
 
 		GuiHelper.createSpacing(scrollComponent);
 		GuiHelper.createLabel(scrollComponent, TranslationProvider.GUI_MTR_OFFSET.getString());
-		offsetXInputComponent = createNumberInput(scrollComponent, "X", lift.getOffsetX(), -MAX_OFFSET, MAX_OFFSET);
-		offsetYInputComponent = createNumberInput(scrollComponent, "Y", lift.getOffsetY(), -MAX_OFFSET, MAX_OFFSET);
-		offsetZInputComponent = createNumberInput(scrollComponent, "Z", lift.getOffsetZ(), -MAX_OFFSET, MAX_OFFSET);
+		offsetXInputComponent = createNumberInput(scrollComponent, "X: ", lift.getOffsetX(), -MAX_OFFSET, MAX_OFFSET, 0.5, true);
+		offsetYInputComponent = createNumberInput(scrollComponent, "Y: ", lift.getOffsetY(), -MAX_OFFSET, MAX_OFFSET, 1, false);
+		offsetZInputComponent = createNumberInput(scrollComponent, "Z: ", lift.getOffsetZ(), -MAX_OFFSET, MAX_OFFSET, 0.5, true);
 
 		GuiHelper.createSpacing(scrollComponent);
 		isDoubleSidedCheckboxComponent = (CheckboxComponent) new CheckboxComponent()
@@ -94,6 +101,7 @@ public final class LiftCustomizationScreen extends WindowBase {
 			.setWidth(new RelativeConstraint());
 
 		isDoubleSidedCheckboxComponent.setText(TranslationProvider.GUI_MTR_LIFT_IS_DOUBLE_SIDED.getString());
+		isDoubleSidedCheckboxComponent.setChecked(lift.getIsDoubleSided());
 		isDoubleSidedCheckboxComponent.onClick(() -> lift.setIsDoubleSided(isDoubleSidedCheckboxComponent.isChecked()));
 
 		GuiHelper.createSpacing(scrollComponent);
@@ -132,9 +140,9 @@ public final class LiftCustomizationScreen extends WindowBase {
 	@Override
 	public void onScreenClose() {
 		lift.setDimensions(
-			Utilities.clampSafe(dimensionXInputComponent.getValue(), MIN_DIMENSION, MAX_DIMENSION),
-			Utilities.clampSafe(dimensionYInputComponent.getValue(), MIN_DIMENSION, MAX_DIMENSION),
-			Utilities.clampSafe(dimensionZInputComponent.getValue(), MIN_DIMENSION, MAX_DIMENSION),
+			Utilities.clampSafe(heightInputComponent.getValue(), MIN_DIMENSION, MAX_DIMENSION),
+			Utilities.clampSafe(widthInputComponent.getValue(), MIN_DIMENSION, MAX_DIMENSION),
+			Utilities.clampSafe(depthInputComponent.getValue(), MIN_DIMENSION, MAX_DIMENSION),
 			Utilities.clampSafe(offsetXInputComponent.getValue(), -MAX_OFFSET, MAX_OFFSET),
 			Utilities.clampSafe(offsetYInputComponent.getValue(), -MAX_OFFSET, MAX_OFFSET),
 			Utilities.clampSafe(offsetZInputComponent.getValue(), -MAX_OFFSET, MAX_OFFSET)
@@ -146,7 +154,24 @@ public final class LiftCustomizationScreen extends WindowBase {
 	}
 
 	private void onDrawPreview(PoseStack matrixStack) {
-		// TODO lift preview
+		final double height = Utilities.clampSafe(heightInputComponent.getValue(), MIN_DIMENSION, MAX_DIMENSION);
+		final int width = (int) Math.round(Utilities.clampSafe(widthInputComponent.getValue(), MIN_DIMENSION, MAX_DIMENSION));
+		final int depth = (int) Math.round(Utilities.clampSafe(depthInputComponent.getValue(), MIN_DIMENSION, MAX_DIMENSION));
+		final boolean isDoubleSided = isDoubleSidedCheckboxComponent.isChecked();
+		final int modelHeight = (int) Math.round(height * 2);
+
+		if (previewModel == null || !previewModel.matches(modelHeight, width, depth, isDoubleSided)) {
+			previewModel = new ModelLift1(modelHeight, width, depth, isDoubleSided);
+		}
+
+		final double maxDimension = Math.max(height, Math.max(width, depth));
+		final float scale = (float) (3.0 / Math.max(2.0, maxDimension));
+
+		matrixStack.pushPose();
+		matrixStack.scale(scale, scale, scale);
+		matrixStack.translate(0, height / 2.0, 0);
+		previewModel.renderImmediate(matrixStack, Minecraft.getInstance().renderBuffers().bufferSource(), RenderLifts.getLiftResource(lift.getStyle()).getTexture(), IGui.DEFAULT_LIGHT, 0, 0);
+		matrixStack.popPose();
 	}
 
 	private LiftStyleSelectorScreen createLiftStyleSelectorScreen() {
@@ -163,13 +188,13 @@ public final class LiftCustomizationScreen extends WindowBase {
 		return liftStyleSelectorScreen;
 	}
 
-	private static NumberInputComponent createNumberInput(UIContainer container, String axis, double value, int min, int max) {
-		final NumberInputComponent numberInputComponent = (NumberInputComponent) new NumberInputComponent(min, max, 0.5, true, null)
+	private static NumberInputComponent createNumberInput(UIContainer container, String prefix, double value, int min, int max, double step, boolean allowDecimal) {
+		final NumberInputComponent numberInputComponent = (NumberInputComponent) new NumberInputComponent(min, max, step, allowDecimal, null)
 			.setChildOf(container)
 			.setY(new SiblingConstraint())
 			.setWidth(new RelativeConstraint());
 
-		numberInputComponent.setPrefix(axis + " ");
+		numberInputComponent.setPrefix(prefix);
 		numberInputComponent.setValue(value);
 		return numberInputComponent;
 	}

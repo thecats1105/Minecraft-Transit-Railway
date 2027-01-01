@@ -21,6 +21,7 @@ import org.mtr.libraries.it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.mtr.libraries.it.unimi.dsi.fastutil.longs.LongAVLTreeSet;
 import org.mtr.libraries.it.unimi.dsi.fastutil.longs.LongArrayList;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.*;
+import org.mtr.model.ModelLift1;
 import org.mtr.screen.DashboardListItem;
 
 import java.util.Map;
@@ -215,12 +216,22 @@ public final class MinecraftClientData extends ClientData {
 
 	public static class LiftWrapper {
 
-		public boolean shouldRender;
+		public boolean shouldRender = true;
+		public boolean prevDoorOpen;
 		@Getter
 		private Lift lift;
+		@Nullable
+		private ModelLift1 model;
 
 		private LiftWrapper(Lift lift) {
 			this.lift = lift;
+		}
+
+		public ModelLift1 getOrCreateModel(int height, int width, int depth, boolean isDoubleSided) {
+			if (model == null || !model.matches(height, width, depth, isDoubleSided)) {
+				model = new ModelLift1(height, width, depth, isDoubleSided);
+			}
+			return model;
 		}
 	}
 

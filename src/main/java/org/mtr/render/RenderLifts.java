@@ -8,6 +8,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -31,6 +33,7 @@ import org.mtr.libraries.it.unimi.dsi.fastutil.ints.IntObjectImmutablePair;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectBooleanImmutablePair;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectObjectImmutablePair;
+import org.mtr.model.ModelLift1;
 import org.mtr.registry.Items;
 import org.mtr.resource.LiftResource;
 import org.mtr.tool.Drawing;
@@ -156,6 +159,25 @@ public class RenderLifts implements IGui {
 					doorway2Open = false;
 				}
 
+				final boolean doorOpen = (doorway1Open || doorway2Open) && lift.getDoorValue() > 0;
+				if (doorOpen && !liftWrapper.prevDoorOpen) {
+					final BlockPos currentFloorPos = MTR.positionToBlockPos(lift.getCurrentFloor().getPosition());
+					final BlockEntity floorEntity = clientWorld.getBlockEntity(currentFloorPos);
+					if (floorEntity instanceof BlockLiftTrackFloor.LiftTrackFloorBlockEntity liftTrackFloorBlockEntity && liftTrackFloorBlockEntity.getShouldDing()) {
+						clientWorld.playLocalSound(
+							absolutePositionAndRotation.position.x(),
+							absolutePositionAndRotation.position.y() + 1,
+							absolutePositionAndRotation.position.z(),
+							SoundEvents.NOTE_BLOCK_BELL.value(),
+							SoundSource.BLOCKS,
+							1F,
+							1F,
+							false
+						);
+					}
+				}
+				liftWrapper.prevDoorOpen = doorOpen;
+
 				if (canRide) {
 					// Player position relative to the car
 					final Vec3 playerPosition = absolutePositionAndRotation.transformBackwards(clientPlayerEntity.position(), Vec3::xRot, Vec3::yRot, Vec3::zRot, Vec3::add);
@@ -174,14 +196,14 @@ public class RenderLifts implements IGui {
 
 				// Render the lift
 				final StoredMatrixTransformations storedMatrixTransformations = RenderVehicles.getStoredMatrixTransformations(offsetVector == null, renderingPositionAndRotation, 0);
-//				new ModelLift1((int) Math.round(lift.getHeight() * 2), (int) Math.round(lift.getWidth()), (int) Math.round(lift.getDepth()), lift.getIsDoubleSided()).render(
-//						storedMatrixTransformations,
-//						null,
-//						getLiftResource(lift.getStyle()).getTexture(),
-//						absolutePositionAndRotation.light,
-//						doorway1Open ? lift.getDoorValue() / LIFT_DOOR_VALUE : 0, doorway2Open ? lift.getDoorValue() / LIFT_DOOR_VALUE : 0, false,
-//						0, 1, true, true, false, true, false
-//				);
+				final ModelLift1 modelLift = liftWrapper.getOrCreateModel((int) Math.round(lift.getHeight() * 2), (int) Math.round(lift.getWidth()), (int) Math.round(lift.getDepth()), lift.getIsDoubleSided());
+				modelLift.render(
+					storedMatrixTransformations,
+					getLiftResource(lift.getStyle()).getTexture(),
+					absolutePositionAndRotation.light,
+					doorway1Open ? lift.getDoorValue() / LIFT_DOOR_VALUE : 0,
+					doorway2Open ? lift.getDoorValue() / LIFT_DOOR_VALUE : 0
+				);
 
 				// Render the display inside the lift
 				for (int i = 0; i < (lift.getIsDoubleSided() ? 2 : 1); i++) {

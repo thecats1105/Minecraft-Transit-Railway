@@ -166,7 +166,7 @@ public abstract class BlockLiftPanelBase extends Block implements IBlock, Triple
 				} else {
 					trackPosition = null;
 				}
-				setChanged();
+				syncToClient();
 			}
 		}
 	}

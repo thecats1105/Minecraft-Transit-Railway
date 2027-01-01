@@ -170,7 +170,7 @@ public class BlockLiftButtons extends BlockWaterloggable implements EntityBlock 
 			} else {
 				trackPositions.remove(pos);
 			}
-			setChanged();
+			syncToClient();
 		}
 
 		public void forEachTrackPosition(Consumer<BlockPos> consumer) {

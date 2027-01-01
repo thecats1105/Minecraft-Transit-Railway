@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,6 +37,14 @@ public abstract class BlockEntityExtension extends BlockEntity {
 	protected final void saveAdditional(CompoundTag nbtCompound, HolderLookup.Provider registries) {
 		super.saveAdditional(nbtCompound, registries);
 		writeNbt(nbtCompound);
+	}
+
+	protected final void syncToClient() {
+		setChanged();
+		if (level != null && !level.isClientSide()) {
+			final BlockState state = getBlockState();
+			level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+		}
 	}
 
 	protected void readNbt(CompoundTag nbtCompound) {
